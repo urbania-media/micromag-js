@@ -62,7 +62,7 @@
         "uuid": "^9.0.0"
     },
     "devDependencies": {
-        "@folklore/cli": "^0.0.50",
+        "@folklore/cli": "^0.1.55",
         "lodash-webpack-plugin": "^0.11.6",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
@@ -75,5 +75,8 @@
         "access": "public",
         "registry": "https://registry.npmjs.org/"
     },
-    "gitHead": "eb10665c0131143169b69b8703aaac5b760dfbc5"
+    "gitHead": "eb10665c0131143169b69b8703aaac5b760dfbc5",
+    "build": {
+        "disableImageOptimization": true
+    }
 }
