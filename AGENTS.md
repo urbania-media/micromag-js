@@ -42,6 +42,17 @@ Each workspace publishes from `src/` to `es/` (ESM) via Rollup.
 - **Don't bump versions or edit `CHANGELOG`** — releases are handled by Lerna.
 - **Don't edit generated output** (`es/`, `lib/`, `dist/`, `assets/`). Only `src/` is source of truth.
 
+## Viewer transitions and media (iOS)
+
+On an iPhone, a screen transition freezes when media work lands while it animates. The iOS Simulator and desktop browsers do not show it. Rules learned from a Safari timeline recorded on a device (#85, #89):
+
+- **Never give a media its sound during a transition.** On iOS, `play()` on an unmuted media and `media.muted = false` on a playing one each block the main thread for 300 to 700 ms. The viewer plays the new screen's media muted at the tap and unmutes it once the transition is over (`playMediaQuickly`).
+- **Don't mount a screen or start loading a video while a transition animates.** Do it before or after.
+- **Don't delay the preload of the neighbour screens.** A video that is not loaded at the tap slides in black, and its loading lands in the transition.
+- **The screen being left keeps its media loaded until the transition ends.** Otherwise it goes black or its video collapses while it slides out.
+
+A change to when media play, unmute, load or mount around a screen change must be checked on a real iPhone. To find what blocks, record a timeline with Safari's Web Inspector (iPhone plugged into a Mac, Timelines tab) before writing a fix: the block shows as a long `composite` record, not as script time, so screen recordings and desktop profiles point at the wrong cause.
+
 ## Verifying changes
 
 Before declaring a task done:
