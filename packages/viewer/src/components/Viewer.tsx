@@ -457,7 +457,13 @@ function Viewer({
     // removes the sources of its video. Safari then loads the video again from the start, so it
     // slides in black and only shows a picture after the transition.
     const [preloadScreenIndex, setPreloadScreenIndex] = useState(screenIndex);
+    // The screen being left stays loaded: it is still visible during the transition, and
+    // dropping its preload removed the sources of its video (or unmounted its video background)
+    // in the first frame of the animation. On an iPhone the screen went black or its video
+    // collapsed while it slid out.
+    const [leftScreenIndex, setLeftScreenIndex] = useState<number | null>(null);
     if (preloadScreenIndex !== screenIndex) {
+        setLeftScreenIndex(preloadScreenIndex);
         setPreloadScreenIndex(screenIndex);
         setPreloadNext(false);
         setPreloadNeighbors(false);
@@ -1138,6 +1144,7 @@ function Viewer({
                                                         (neighborPreloadBackward &&
                                                             isBefore &&
                                                             isInPreloadRange))) ||
+                                                (i === leftScreenIndex && isInPreloadRange) ||
                                                 isNext;
 
                                             const isVisible =
