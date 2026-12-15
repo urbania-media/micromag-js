@@ -1,6 +1,6 @@
 {
     "name": "@micromag/cli",
-    "version": "0.5.6",
+    "version": "0.5.7",
     "private": false,
     "description": "",
     "keywords": [
@@ -49,13 +49,13 @@
     },
     "dependencies": {
         "@babel/runtime": "^7.28.6",
-        "@micromag/core": "^0.5.5",
-        "@micromag/elements": "^0.5.5",
-        "@micromag/fields": "^0.5.5",
-        "@micromag/screens": "^0.5.6",
-        "@micromag/transforms": "^0.5.5",
-        "@micromag/viewer": "^0.5.6",
-        "@micromag/viewer-build": "^0.5.6",
+        "@micromag/core": "^0.5.7",
+        "@micromag/elements": "^0.5.7",
+        "@micromag/fields": "^0.5.7",
+        "@micromag/screens": "^0.5.7",
+        "@micromag/transforms": "^0.5.7",
+        "@micromag/viewer": "^0.5.7",
+        "@micromag/viewer-build": "^0.5.7",
         "change-case": "^5.4.4",
         "classnames": "^2.2.6",
         "commander": "^12.0.0",
