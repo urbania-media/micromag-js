@@ -747,6 +747,16 @@ function Viewer({
         },
     });
 
+    // The screens around the current one are mounted and loaded from the last screen the viewer
+    // rested on: changing them during the animation mounted the screen after the new one (and
+    // started loading its video) about 200 ms after a tap, in the middle of the slide. With
+    // neighbor screens they show beside the current one, so they follow the new screen at once.
+    const [restedScreenIndex, setRestedScreenIndex] = useState(screenIndex);
+    if (!transitioning && transitionDirection === 0 && restedScreenIndex !== screenIndex) {
+        setRestedScreenIndex(screenIndex);
+    }
+    const neighborsScreenIndex = withNeighborScreens ? screenIndex : restedScreenIndex;
+
     useTransitionMetrics({
         screens,
         screenIndex,
@@ -1146,10 +1156,10 @@ function Viewer({
                                             const isAfter = i > screenIndex;
                                             const isNext =
                                                 transitionDirection !== 0 &&
-                                                i === screenIndex + transitionDirection;
+                                                i === neighborsScreenIndex + transitionDirection;
                                             const activeRange = neighborScreensActive;
                                             const isInActiveRange =
-                                                Math.abs(i - screenIndex) <= activeRange;
+                                                Math.abs(i - neighborsScreenIndex) <= activeRange;
                                             const preloadRange =
                                                 neighborPreloadScreens !== null
                                                     ? neighborPreloadScreens
