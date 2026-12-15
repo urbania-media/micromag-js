@@ -45,6 +45,7 @@ import {
     getMediaFilename,
     getMediaIsPlaying,
     getMediaSrc,
+    getScreenFonts,
     getVideoRendition,
     mergeRefs,
 } from '@micromag/core/utils';
@@ -62,6 +63,7 @@ import checkDraggable from '../lib/checkDraggable';
 import getVideoRenditionCommitDelay from '../lib/getVideoRenditionCommitDelay';
 import getViewerFillsViewport from '../lib/getViewerFillsViewport';
 import playMediaQuickly from '../lib/playMediaQuickly';
+import preloadFonts from '../lib/preloadFonts';
 import stopDragEventsPropagation from '../lib/stopDragEventsPropagation';
 import waitForMediaCanPlay from '../lib/waitForMediaCanPlay';
 
@@ -300,7 +302,8 @@ function Viewer({
     const { title: themeTextStyle = null } = textStyles || {};
     const { fontFamily: themeFont = null } = themeTextStyle || {};
 
-    // Fonts: declared only, the browser downloads the files the mounted screens use
+    // Fonts: declared only, the browser downloads the files the mounted screens use. Those of the
+    // other screens are loaded in the background (see the `preloadFonts` effect below)
     const finalFonts = [...(fonts || []), themeFont].filter((font) => font !== null);
 
     const isView = renderContext === 'view';
@@ -356,6 +359,26 @@ function Viewer({
 
     const hasSize = screenWidth > 0 && screenHeight > 0;
     const ready = hasSize || readyWithoutSize;
+
+    /**
+     * Fonts of the other screens: loaded in the background once the screens show, nearest screens
+     * first (next before previous), so a screen does not appear in a fallback font and switch to
+     * its own font after the transition. The current screen loads its fonts by rendering its text.
+     */
+    useEffect(() => {
+        if (!ready || !isView) {
+            return undefined;
+        }
+        const screensFonts = screens
+            .map((screen, index) => ({
+                fonts: index !== screenIndex ? getScreenFonts(screen) : [],
+                distance: Math.abs(index - screenIndex) - (index > screenIndex ? 0.5 : 0),
+            }))
+            .filter(({ fonts }) => fonts.length > 0)
+            .sort(({ distance: a }, { distance: b }) => a - b)
+            .map(({ fonts }) => fonts);
+        return screensFonts.length > 0 ? preloadFonts(screensFonts) : undefined;
+    }, [ready, isView, screens, screenIndex]);
 
     /**
      * Video rendering: one H.264 file for every video of the session (see `getVideoRendition`).
