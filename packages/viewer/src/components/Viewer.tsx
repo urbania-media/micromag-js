@@ -87,6 +87,8 @@ const DRAG_VELOCITY_ACTIVATION_THRESHOLD = 0.3;
 const DEFAULT_TRANSITION_TYPE_LANDSCAPE = 'carousel';
 const DEFAULT_TRANSITION_TYPE_PORTRAIT = 'stack';
 const SHARE_INCENTIVE_TIMEOUT = 6000;
+// The sound comes back at the latest after this delay, when no transition follows a screen change
+const UNMUTE_FALLBACK_DELAY = 1000;
 
 const subscribeToNothing = () => () => {};
 
@@ -96,6 +98,7 @@ function updateMediaPlaying(
     currentMedia: MediaElement | null,
     lastMedia: MediaElement | null,
     playing: boolean,
+    whenUnmute?: (callback: () => void) => unknown,
 ) {
     if (
         currentMedia !== null &&
@@ -109,7 +112,7 @@ function updateMediaPlaying(
             lastMedia.pause();
         }
         debug('Force playing media: %s', getMediaFilename(getMediaSrc(currentMedia)));
-        playMediaQuickly(currentMedia).catch(() => {});
+        playMediaQuickly(currentMedia, whenUnmute).catch(() => {});
         currentMedia.dataset.forcePlaying = 'true';
     }
 }
@@ -504,6 +507,35 @@ function Viewer({
      * Screen Navigation
      */
     const lastScreenMediaRef = useRef<MediaElement | null>(null);
+
+    // The media of the new screen plays muted and gets its sound back once the transition is
+    // over. Giving it back blocks the page for 300 to 700 ms on an iPhone (Safari timeline): two
+    // frames after the tap, the slide froze about a third of the way.
+    const pendingUnmuteRef = useRef<{
+        unmute: () => void;
+        transitionStarted: boolean;
+        timeout: ReturnType<typeof setTimeout>;
+    } | null>(null);
+    const flushPendingUnmute = () => {
+        const pending = pendingUnmuteRef.current;
+        if (pending !== null) {
+            pendingUnmuteRef.current = null;
+            clearTimeout(pending.timeout);
+            pending.unmute();
+        }
+    };
+    const unmuteAfterTransition = (unmute: () => void) => {
+        // A media left before its transition ended gets its sound back now, or it would stay
+        // muted the next time it plays
+        flushPendingUnmute();
+        pendingUnmuteRef.current = {
+            unmute,
+            // A tap during a transition: its end is the one to wait for
+            transitionStarted: transitioning,
+            timeout: setTimeout(flushPendingUnmute, UNMUTE_FALLBACK_DELAY),
+        };
+    };
+
     const changeIndex = (index) => {
         if (index === screenIndex) {
             return;
@@ -512,7 +544,12 @@ function Viewer({
         const lastScreenMedia = lastScreenMediaRef.current;
         const screenMedia = screensMediasRef.current[index] || null;
 
-        updateMediaPlaying(screenMedia, lastScreenMedia, playing);
+        updateMediaPlaying(
+            screenMedia,
+            lastScreenMedia,
+            playing,
+            isView && !withoutTransitions ? unmuteAfterTransition : undefined,
+        );
 
         lastScreenMediaRef.current = screenMedia;
 
@@ -746,6 +783,20 @@ function Viewer({
             },
         },
     });
+
+    useEffect(() => {
+        const pending = pendingUnmuteRef.current;
+        if (pending === null) {
+            return;
+        }
+        if (transitioning) {
+            pending.transitionStarted = true;
+        } else if (pending.transitionStarted) {
+            flushPendingUnmute();
+        }
+    }, [transitioning]);
+
+    useEffect(() => flushPendingUnmute, []);
 
     useTransitionMetrics({
         screens,
